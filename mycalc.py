@@ -1,6 +1,8 @@
 INTEGER = 'INTEGER'
 PLUS = 'PLUS'
 MINUS = 'MINUS'
+MUL = 'MUL'
+DIV = 'DIV'
 
 
 class Token():
@@ -13,9 +15,9 @@ class Token():
 
     def __repr__(self):
         return self.__str__()
-    
 
-class Interpreter():
+
+class Lexer():
     def __init__(self, text):
         self.text = text
         self.pos = 0;
@@ -46,7 +48,7 @@ class Interpreter():
             val += int(self.current_char)
             self.advance()
         return val
-
+    
     def get_next_token(self):
         while self.current_char is not None:
             
@@ -62,40 +64,63 @@ class Interpreter():
                 self.advance()
                 return Token(MINUS, '-')
 
+            if self.current_char == '*':
+                self.advance()
+                return Token(MUL, '*')
+
+            if self.current_char == '/':
+                self.advance()
+                return Token(DIV, '/')
+
+
             if self.current_char.isdigit():                
                 return Token(INTEGER, self.integer())
 
+
+
+
+class Interpreter():
+
+    def __init__(self, lexer):
+        self.lexer = lexer
+        self.current_Token = lexer.get_next_token()
+    
+
     def eat(self, token_type):
         if self.current_Token.type == token_type:
-            self.current_Token = self.get_next_token()
+            self.current_Token = self.lexer.get_next_token()
         else:
             self.error()
+
+    def term(self):
+
+        factor = self.current_Token.value
+        self.eat(INTEGER)
+        while self.current_Token is not None and self.current_Token.type in (MUL, DIV):
+            if(self.current_Token.type == MUL):
+                self.eat(MUL)
+                factor *= self.current_Token.value
+                self.eat(INTEGER)
+            else:
+                self.eat(DIV)
+                factor //= self.current_Token.value
+                self.eat(INTEGER)
+        return factor
 
 
     def expr(self):
 
-        self.current_Token = self.get_next_token()
-        left = self.current_Token
-        self.eat(INTEGER)
+        result = self.term()
 
-
-        while self.current_char is not None:        
-            op = self.current_Token
-            if(op.type == PLUS):
+        while self.current_Token is not None and self.current_Token.type in (PLUS, MINUS):        
+            if(self.current_Token.type == PLUS):
                 self.eat(PLUS)
+                result += self.term()
             else:
                 self.eat(MINUS)
+                result -= self.term()
 
-            right = self.current_Token
-            self.eat(INTEGER)
-
-
-            if(op.type == PLUS):
-                left.value = left.value + right.value
-            else:
-                left.value = left.value - right.value
-
-        return left.value
+        return result
     
 
 while True:
@@ -105,6 +130,7 @@ while True:
         break
     if not text:
         continue
-    interpreter = Interpreter(text)
+    lexer = Lexer(text)
+    interpreter = Interpreter(lexer)
     result = interpreter.expr()
     print(result)
