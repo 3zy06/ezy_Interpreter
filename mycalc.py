@@ -3,6 +3,8 @@ PLUS = 'PLUS'
 MINUS = 'MINUS'
 MUL = 'MUL'
 DIV = 'DIV'
+OPEN_BRACKET = '('
+CLOSE_BRACKET = ')'
 
 
 class Token():
@@ -71,7 +73,14 @@ class Lexer():
             if self.current_char == '/':
                 self.advance()
                 return Token(DIV, '/')
-
+            
+            if self.current_char == ')':
+                self.advance()
+                return Token(CLOSE_BRACKET, ')')
+            
+            if self.current_char == '(':
+                self.advance()
+                return Token(OPEN_BRACKET, '(')
 
             if self.current_char.isdigit():                
                 return Token(INTEGER, self.integer())
@@ -94,18 +103,42 @@ class Interpreter():
 
     def term(self):
 
-        factor = self.current_Token.value
-        self.eat(INTEGER)
+        factor = self.check_brackets()
         while self.current_Token is not None and self.current_Token.type in (MUL, DIV):
             if(self.current_Token.type == MUL):
                 self.eat(MUL)
-                factor *= self.current_Token.value
-                self.eat(INTEGER)
+                factor *= self.check_brackets()
             else:
                 self.eat(DIV)
-                factor //= self.current_Token.value
-                self.eat(INTEGER)
+                factor //= self.check_brackets()
         return factor
+    
+    def check_brackets(self):
+        if(self.current_Token.type == OPEN_BRACKET):
+            self.eat(OPEN_BRACKET)
+            value = self.brackets()
+        else:
+            value = self.current_Token.value
+            self.eat(INTEGER)
+        return value
+
+    
+    def brackets(self):
+        result = self.term()
+
+        while self.current_Token is not None and self.current_Token.type in (PLUS, MINUS, CLOSE_BRACKET):        
+            if(self.current_Token.type == PLUS):
+                self.eat(PLUS)
+                result += self.term()
+            elif (self.current_Token.type == MINUS):
+                self.eat(MINUS)
+                result -= self.term()
+            else:
+                self.eat(CLOSE_BRACKET)
+                return result
+            
+        return result
+
 
 
     def expr(self):
