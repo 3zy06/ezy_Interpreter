@@ -113,31 +113,15 @@ class Interpreter():
                 factor //= self.check_brackets()
         return factor
     
-    def check_brackets(self):
+    def brackets(self):
         if(self.current_Token.type == OPEN_BRACKET):
             self.eat(OPEN_BRACKET)
-            value = self.brackets()
+            value = self.expr()
+            self.eat(CLOSE_BRACKET)
         else:
             value = self.current_Token.value
             self.eat(INTEGER)
         return value
-
-    
-    def brackets(self):
-        result = self.term()
-
-        while self.current_Token is not None and self.current_Token.type in (PLUS, MINUS, CLOSE_BRACKET):        
-            if(self.current_Token.type == PLUS):
-                self.eat(PLUS)
-                result += self.term()
-            elif (self.current_Token.type == MINUS):
-                self.eat(MINUS)
-                result -= self.term()
-            else:
-                self.eat(CLOSE_BRACKET)
-                return result
-            
-        return result
 
 
 
