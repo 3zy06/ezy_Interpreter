@@ -103,14 +103,14 @@ class Interpreter():
 
     def term(self):
 
-        factor = self.check_brackets()
+        factor = self.brackets()
         while self.current_Token is not None and self.current_Token.type in (MUL, DIV):
             if(self.current_Token.type == MUL):
                 self.eat(MUL)
-                factor *= self.check_brackets()
+                factor *= self.brackets()
             else:
                 self.eat(DIV)
-                factor //= self.check_brackets()
+                factor //= self.brackets()
         return factor
     
     def brackets(self):
